@@ -1,0 +1,13 @@
+import express from "express";
+import cors from "cors";
+import {ChatNavDb} from "./db.js";
+const app=express(),db=new ChatNavDb();
+app.use(cors());app.use(express.json({limit:"5mb"}));app.use(express.static("public"));
+app.get("/api/health",(_,res)=>res.json({ok:true,version:"0.1.0"}));
+app.post("/api/import",(req,res)=>{const{title,messages,source}=req.body;if(!title||!Array.isArray(messages))return res.status(400).json({error:"title and messages[] are required"});res.json({conversationId:db.importConversation(title,messages,source)});});
+app.get("/api/search",(req,res)=>res.json(db.search(String(req.query.q??"*"))));
+app.get("/api/nodes",(_,res)=>res.json(db.listNodes()));
+app.get("/api/directories",(_,res)=>res.json(db.listDirectories()));
+app.post("/api/directories",(req,res)=>res.json(db.createDirectory(String(req.body.title??"未命名目录"))));
+app.post("/api/directories/:directoryId/nodes",(req,res)=>res.json({ok:db.addNode(req.params.directoryId,String(req.body.nodeId),String(req.body.note??""))}));
+app.listen(Number(process.env.PORT??8787),()=>console.log("ChatNav listening on http://localhost:8787"));
