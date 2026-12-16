@@ -1,10 +1,13 @@
 import Database from "better-sqlite3";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 export type InputMessage={id?:string;role:string;content:string;parentId?:string;sequence?:number};
 const newId=()=>crypto.randomUUID();
 export class ChatNavDb{
  private db:Database.Database;
  constructor(file=process.env.CHATNAV_DB??"data/chatnav.db"){
+  fs.mkdirSync(path.dirname(file),{recursive:true});
   this.db=new Database(file);this.db.pragma("foreign_keys = ON");
   this.db.exec(`CREATE TABLE IF NOT EXISTS conversations(conversation_id TEXT PRIMARY KEY,title TEXT NOT NULL,source TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS messages(message_id TEXT PRIMARY KEY,conversation_id TEXT NOT NULL REFERENCES conversations(conversation_id) ON DELETE CASCADE,parent_message_id TEXT,sequence_no INTEGER NOT NULL,role TEXT NOT NULL,content_markdown TEXT NOT NULL,source_ref TEXT,created_at TEXT NOT NULL,UNIQUE(conversation_id,sequence_no));
