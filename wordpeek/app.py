@@ -18,7 +18,7 @@ try:
         QTextEdit, QVBoxLayout, QWidget,
     )
 except ImportError as exc:  # pragma: no cover - gives a useful message on first launch
-    raise SystemExit("��Ҫ�Ȱ�װ PySide6�������� python -m pip install -r requirements.txt") from exc
+    raise SystemExit("需要先安装 PySide6。请运行 python -m pip install -r requirements.txt") from exc
 
 
 ROOT = Path(__file__).resolve().parent
@@ -74,7 +74,7 @@ def unregister_hotkey() -> None:
 
 
 def copy_selected_text() -> str:
-    """�ӵ�ǰ���㴰�ڸ���ѡ�������ָ��û�ԭ���ļ������ı���"""
+    """从当前焦点窗口复制选区，并恢复用户原来的剪贴板文本。"""
     clipboard = QGuiApplication.clipboard()
     previous = clipboard.text()
     if sys.platform == "win32":
@@ -112,17 +112,17 @@ class SenseCard(QFrame):
         self.setObjectName("SenseCard")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 12, 16, 12)
-        heading = sense.get("pos") or "������Ϣ"
+        heading = sense.get("pos") or "补充信息"
         title = QLabel(heading)
         title.setObjectName("PosLabel")
         layout.addWidget(title)
         for text in sense.get("translations", []):
-            label = QLabel("? " + text)
+            label = QLabel("• " + text)
             label.setWordWrap(True)
             label.setObjectName("MeaningLabel")
             layout.addWidget(label)
         if sense.get("domains"):
-            domain = QLabel("����  " + " �� ".join(sense["domains"]))
+            domain = QLabel("领域  " + " · ".join(sense["domains"]))
             domain.setObjectName("DomainLabel")
             layout.addWidget(domain)
 
@@ -142,7 +142,7 @@ class ResultPane(QWidget):
     def show_results(self, query: str, results: list[dict]):
         self.clear()
         if not results:
-            label = QLabel("û���ҵ�������������Գ��Դʵ�ԭ�Ρ���������Ĳ�ѯ��")
+            label = QLabel("没有找到这个词条。可以尝试词的原形、短语或中文查询。")
             label.setObjectName("EmptyLabel")
             self.layout.addWidget(label)
             return
@@ -154,9 +154,9 @@ class ResultPane(QWidget):
             word = QLabel(entry["word"])
             word.setObjectName("WordLabel")
             outer.addWidget(word)
-            meta = " �� ".join(x for x in [entry.get("phonetic"), entry.get("direction")] if x)
+            meta = " · ".join(x for x in [entry.get("phonetic"), entry.get("direction")] if x)
             if entry.get("tags"):
-                meta += "  ��  " + " / ".join(entry["tags"][:5])
+                meta += "  ·  " + " / ".join(entry["tags"][:5])
             meta_label = QLabel(meta)
             meta_label.setObjectName("MetaLabel")
             outer.addWidget(meta_label)
@@ -164,14 +164,14 @@ class ResultPane(QWidget):
                 outer.addWidget(SenseCard(sense))
             if entry.get("forms"):
                 forms = "  ".join(f"{x['relation']}  {x['form']}" for x in entry["forms"])
-                outer.addWidget(QLabel("����  " + forms))
+                outer.addWidget(QLabel("词形  " + forms))
             if entry.get("supplementary_senses"):
-                more = QLabel("��������  " + "��".join(x["definition"] for x in entry["supplementary_senses"][:8]))
+                more = QLabel("补充义项  " + "；".join(x["definition"] for x in entry["supplementary_senses"][:8]))
                 more.setWordWrap(True)
                 more.setObjectName("SupplementLabel")
                 outer.addWidget(more)
             for example in entry.get("examples", [])[:3]:
-                ex = QLabel(f"����  {example['sentence']}\n{example['translation']}\n��Դ  {example['source_title']}")
+                ex = QLabel(f"例句  {example['sentence']}\n{example['translation']}\n来源  {example['source_title']}")
                 ex.setWordWrap(True)
                 ex.setObjectName("ExampleLabel")
                 outer.addWidget(ex)
@@ -181,7 +181,7 @@ class ResultPane(QWidget):
 class TranslatorWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("WordPeek �� ����ѧϰ�ʵ�")
+        self.setWindowTitle("WordPeek · 本地学习词典")
         self.resize(1120, 760)
         self.service = DictionaryService()
         self.history = HistoryStore()
@@ -194,12 +194,12 @@ class TranslatorWindow(QMainWindow):
         outer.setContentsMargins(22, 18, 22, 18)
         top = QHBoxLayout()
         self.query = QTextEdit()
-        self.query.setPlaceholderText("���뵥�ʡ����ġ����飬�� Ctrl+Shift+T ���������������ѡ���ı�")
+        self.query.setPlaceholderText("输入单词、中文、词组，或按 Ctrl+Shift+T 翻译其他软件里的选中文本")
         self.query.setFixedHeight(52)
         self.query.setAcceptRichText(False)
         self.query.installEventFilter(self)
         top.addWidget(self.query, 1)
-        button = QPushButton("��ѯ")
+        button = QPushButton("查询")
         button.clicked.connect(self.translate_input)
         top.addWidget(button)
         outer.addLayout(top)
@@ -212,7 +212,7 @@ class TranslatorWindow(QMainWindow):
         side = QFrame()
         side.setObjectName("HistoryPanel")
         side_layout = QVBoxLayout(side)
-        side_layout.addWidget(QLabel("������ʷ"))
+        side_layout.addWidget(QLabel("搜索历史"))
         self.history_list = QListWidget()
         self.history_list.itemClicked.connect(self.restore_history)
         side_layout.addWidget(self.history_list)
@@ -282,7 +282,7 @@ def main():
     app.setApplicationName("WordPeek")
     window = TranslatorWindow()
     tray = QSystemTrayIcon(window)
-    tray.setToolTip("WordPeek ����ѧϰ�ʵ�")
+    tray.setToolTip("WordPeek 本地学习词典")
     tray.show()
     hotkey_filter = NativeHotkeyFilter()
     app.installNativeEventFilter(hotkey_filter)
